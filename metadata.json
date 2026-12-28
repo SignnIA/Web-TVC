@@ -1,6 +1,1 @@
-{
-  "name": "TVC — Tucumán Videojuego Cooperativa | Portfolio & Estudio",
-  "description": "Portfolio oficial e identidad visual de Tucumán Videojuego Cooperativa (TVC). Desarrollamos videojuegos educativos, advergames, experiencias culturales interactivas e instalaciones inmersivas desde Tucumán hacia el mundo.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
+{"name":"Tucumán Videojuegos Cooperativa (TVC) — Portfolio \u0026 Estudio","description":"Landing page y catálogo interactivo oficial de Tucumán Videojuegos Cooperativa (TVC), la primera organización formal dedicada al desarrollo de videojuegos en la provincia de Tucumán.","requestFramePermissions":[],"majorCapabilities":["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]}

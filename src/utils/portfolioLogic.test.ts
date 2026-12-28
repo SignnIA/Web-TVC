@@ -1,84 +1,80 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TVC_PROJECTS } from '../data/tvcData';
+import { TVC_PROJECTS } from '../data/portfolioData';
 import {
-  TVC_CONTACT_EMAIL,
-  buildInquiryMailtoUrl,
   filterProjects,
   getCategoryCounts,
   validateContactForm,
+  createInquiryTicket
 } from './portfolioLogic';
 
-test('getCategoryCounts computes exact project counts for TVC portfolio', () => {
+test('getCategoryCounts computes exact project counts across TVC catalog', () => {
   const counts = getCategoryCounts(TVC_PROJECTS);
-  assert.equal(counts.all, 5);
-  assert.equal(counts.educativo, 2);
-  assert.equal(counts.instalaciones, 2);
-  assert.equal(counts['ip-original'], 1);
-  assert.equal(counts.advergame, 2);
+  assert.equal(counts.all, 7);
+  assert.equal(counts['tvc-propios'], 2); // Por el Campo, En el Nombre de la Ley
+  assert.equal(counts['pc-consolas'], 3); // Por el Campo, Don't Panik, Froogs
+  assert.equal(counts.moviles, 4); // En el Nombre de la Ley, Lola y Choko, Shikita, Barrial F.C.
+  assert.equal(counts.educativos, 3); // En el Nombre de la Ley, Lola y Choko, Shikita
 });
 
 test('filterProjects filters by category and search query accurately', () => {
-  const all = filterProjects(TVC_PROJECTS, 'all', '');
-  assert.equal(all.length, 5);
+  const propios = filterProjects(TVC_PROJECTS, 'tvc-propios', '');
+  assert.equal(propios.length, 2);
+  assert.equal(propios[0].id, 'por-el-campo');
+  assert.equal(propios[1].id, 'en-el-nombre-de-la-ley');
 
-  const instalaciones = filterProjects(TVC_PROJECTS, 'instalaciones', '');
-  assert.equal(instalaciones.length, 2);
-  assert.deepEqual(
-    instalaciones.map((p) => p.code),
-    ['03.B', '03.D']
-  );
-
-  const steamSearch = filterProjects(TVC_PROJECTS, 'all', 'Steam');
+  const steamSearch = filterProjects(TVC_PROJECTS, 'all', 'voxel');
   assert.equal(steamSearch.length, 1);
-  assert.equal(steamSearch[0].id, 'vagabundo');
+  assert.equal(steamSearch[0].id, 'dont-panik');
 
-  const legislaturaSearch = filterProjects(TVC_PROJECTS, 'educativo', 'Legislatura');
-  assert.equal(legislaturaSearch.length, 1);
-  assert.equal(legislaturaSearch[0].code, '03.A');
+  const combined = filterProjects(TVC_PROJECTS, 'educativos', 'Belgrano');
+  assert.equal(combined.length, 1);
+  assert.equal(combined[0].id, 'lola-y-choko');
 });
 
-test('validateContactForm rejects empty or invalid inputs and accepts valid briefs', () => {
-  const invalidResult = validateContactForm({
-    name: 'A',
+test('validateContactForm rejects empty or invalid fields and accepts valid commercial inquiries', () => {
+  const emptyResult = validateContactForm({
+    fullName: '',
+    email: 'invalid-email',
     organization: '',
-    email: 'correo-invalido',
-    phone: '',
     projectType: '',
-    budgetRange: '',
-    message: 'Muy corto',
+    budgetOrTimeline: '',
+    message: 'Hola'
   });
 
-  assert.equal(invalidResult.valid, false);
-  assert.ok(invalidResult.errors.name);
-  assert.ok(invalidResult.errors.organization);
-  assert.ok(invalidResult.errors.email);
-  assert.ok(invalidResult.errors.projectType);
-  assert.ok(invalidResult.errors.message);
+  assert.equal(emptyResult.valid, false);
+  assert.ok(emptyResult.errors.fullName);
+  assert.ok(emptyResult.errors.email);
+  assert.ok(emptyResult.errors.organization);
+  assert.ok(emptyResult.errors.projectType);
+  assert.ok(emptyResult.errors.message);
 
   const validResult = validateContactForm({
-    name: 'Mariana Gómez',
-    organization: 'Ministerio de Educación',
-    email: 'mariana.gomez@educacion.gob.ar',
-    phone: '+54 381 555-1234',
-    projectType: 'Videojuego Educativo (Edutainment)',
-    budgetRange: 'Institucional / A cotizar',
-    message: 'Necesitamos desarrollar una aventura gráfica interactiva para escuelas secundarias.',
+    fullName: 'María Gómez',
+    email: 'mgomez@culturatucuman.gob.ar',
+    organization: 'Secretaría de Cultura de Tucumán',
+    projectType: 'Videojuego Educativo / Institucional',
+    budgetOrTimeline: 'Q2 2026',
+    message: 'Buscamos desarrollar una aventura interactiva para escuelas secundarias de la provincia.'
   });
 
   assert.equal(validResult.valid, true);
   assert.equal(Object.keys(validResult.errors).length, 0);
-
-  const mailto = buildInquiryMailtoUrl({
-    name: 'Mariana Gómez',
-    organization: 'Ministerio de Educación',
-    email: 'mariana.gomez@educacion.gob.ar',
-    phone: '',
-    projectType: 'Videojuego Educativo (Edutainment)',
-    budgetRange: 'Institucional / A cotizar',
-    message: 'Necesitamos desarrollar una aventura gráfica interactiva para escuelas secundarias.',
-  });
-  assert.ok(mailto.startsWith(`mailto:${TVC_CONTACT_EMAIL}?subject=`));
-  assert.equal(TVC_CONTACT_EMAIL, 'info@tvcgames.com');
 });
 
+test('createInquiryTicket produces a deterministic ticket code', () => {
+  const ticket = createInquiryTicket(
+    {
+      fullName: 'Juan Pérez',
+      email: 'juan@publisher.io',
+      organization: 'Indie Publisher Latam',
+      projectType: 'Solicitar Demo — Por el Campo',
+      budgetOrTimeline: '',
+      message: 'Nos gustaría probar la build actual de Por el Campo para PC.'
+    },
+    1762855249821
+  );
+
+  assert.equal(ticket.ticketId, 'TVC-9821');
+  assert.equal(ticket.budgetOrTimeline, 'A definir en reunión inicial');
+});

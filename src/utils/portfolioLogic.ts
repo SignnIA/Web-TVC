@@ -1,44 +1,58 @@
-import { ProjectCategory, TvcProject } from '../data/tvcData';
+import { ProjectCategory, ProjectItem } from '../data/portfolioData';
 
-export interface ContactFormValues {
-  name: string;
-  organization: string;
+export interface ContactFormInput {
+  fullName: string;
   email: string;
-  phone: string;
+  organization: string;
   projectType: string;
-  budgetRange: string;
+  budgetOrTimeline: string;
   message: string;
 }
 
 export interface ContactFormValidationResult {
   valid: boolean;
-  errors: Partial<Record<keyof ContactFormValues, string>>;
+  errors: Partial<Record<keyof ContactFormInput, string>>;
+}
+
+export interface CommercialInquiryTicket {
+  ticketId: string;
+  submittedAt: string;
+  fullName: string;
+  email: string;
+  organization: string;
+  projectType: string;
+  budgetOrTimeline: string;
+  message: string;
 }
 
 export function filterProjects(
-  projects: TvcProject[],
+  projects: ProjectItem[],
   category: ProjectCategory,
-  searchQuery: string = ''
-): TvcProject[] {
+  searchQuery: string
+): ProjectItem[] {
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
   return projects.filter((project) => {
-    const projectCategories = project.categories ?? [project.category];
     const matchesCategory =
-      category === 'all' || projectCategories.includes(category);
-    if (!matchesCategory) return false;
+      category === 'all' || project.categories.includes(category);
 
-    if (!normalizedQuery) return true;
+    if (!matchesCategory) {
+      return false;
+    }
+
+    if (!normalizedQuery) {
+      return true;
+    }
 
     const searchableText = [
-      project.code,
       project.title,
+      project.genre,
+      project.clientOrPartner,
+      project.shortSummary,
+      project.fullDescription,
       project.year,
-      project.genreLabel,
-      project.client,
-      project.summary,
-      project.objective,
       ...project.platforms,
+      ...project.rolesCovered
     ]
       .join(' ')
       .toLowerCase();
@@ -48,76 +62,87 @@ export function filterProjects(
 }
 
 export function getCategoryCounts(
-  projects: TvcProject[]
+  projects: ProjectItem[]
 ): Record<ProjectCategory, number> {
   const counts: Record<ProjectCategory, number> = {
     all: projects.length,
-    educativo: 0,
-    instalaciones: 0,
-    'ip-original': 0,
-    advergame: 0,
+    'tvc-propios': 0,
+    'pc-consolas': 0,
+    moviles: 0,
+    educativos: 0
   };
 
   for (const project of projects) {
-    const projectCategories = project.categories ?? [project.category];
-    for (const cat of projectCategories) {
-      counts[cat] = (counts[cat] || 0) + 1;
+    for (const cat of project.categories) {
+      if (cat !== 'all' && cat in counts) {
+        counts[cat] += 1;
+      }
     }
   }
 
   return counts;
 }
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 export function validateContactForm(
-  values: ContactFormValues
+  input: ContactFormInput
 ): ContactFormValidationResult {
-  const errors: Partial<Record<keyof ContactFormValues, string>> = {};
+  const errors: Partial<Record<keyof ContactFormInput, string>> = {};
 
-  if (!values.name || values.name.trim().length < 2) {
-    errors.name = 'Ingresá tu nombre completo (mínimo 2 caracteres).';
+  const name = input.fullName.trim();
+  const email = input.email.trim();
+  const org = input.organization.trim();
+  const type = input.projectType.trim();
+  const message = input.message.trim();
+
+  if (name.length < 2) {
+    errors.fullName = 'Ingresá tu nombre completo (mínimo 2 caracteres).';
   }
 
-  if (!values.organization || values.organization.trim().length < 2) {
-    errors.organization = 'Indicá la institución, marca o estudio.';
+  if (!email) {
+    errors.email = 'Ingresá un correo electrónico de contacto.';
+  } else if (!EMAIL_REGEX.test(email)) {
+    errors.email = 'Ingresá un formato de correo electrónico válido (ej. nombre@entidad.com).';
   }
 
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!values.email || !emailRegex.test(values.email.trim())) {
-    errors.email = 'Ingresá un correo electrónico válido (ej. contacto@institucion.gob.ar).';
+  if (org.length < 2) {
+    errors.organization = 'Indicá tu organización, institución, estudio o proyecto.';
   }
 
-  if (!values.projectType || values.projectType.trim().length === 0) {
-    errors.projectType = 'Seleccioná el tipo de experiencia o servicio requerido.';
+  if (!type) {
+    errors.projectType = 'Seleccioná el tipo de consulta o servicio.';
   }
 
-  if (!values.message || values.message.trim().length < 15) {
-    errors.message = 'Contanos brevemente el objetivo del proyecto (mínimo 15 caracteres).';
+  if (message.length < 15) {
+    errors.message = 'Describí brevemente tu proyecto o consulta (mínimo 15 caracteres).';
   }
 
   return {
     valid: Object.keys(errors).length === 0,
-    errors,
+    errors
   };
 }
 
-export const TVC_CONTACT_EMAIL = 'info@tvcgames.com';
+export function createInquiryTicket(
+  input: ContactFormInput,
+  timestampMs: number
+): CommercialInquiryTicket {
+  const shortHash = String(timestampMs % 10000).padStart(4, '0');
+  const dateIso = new Date(timestampMs).toLocaleDateString('es-AR', {
+    year: 'numeric',
+    month: 'short',
+    day: '2-digit'
+  });
 
-export function buildInquiryMailtoUrl(values: ContactFormValues): string {
-  const subject = `[TVC Games] Consulta: ${values.projectType} — ${values.organization.trim()}`;
-  const bodyLines = [
-    `Nombre: ${values.name.trim()}`,
-    `Organización / Marca / Estudio: ${values.organization.trim()}`,
-    `Email de contacto: ${values.email.trim()}`,
-    values.phone.trim() ? `Teléfono: ${values.phone.trim()}` : null,
-    `Línea de desarrollo: ${values.projectType}`,
-    `Escala / Plataforma: ${values.budgetRange}`,
-    '',
-    'Mensaje / Objetivo del proyecto:',
-    values.message.trim(),
-  ].filter((line): line is string => line !== null);
-
-  return `mailto:${TVC_CONTACT_EMAIL}?subject=${encodeURIComponent(
-    subject
-  )}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+  return {
+    ticketId: `TVC-${shortHash}`,
+    submittedAt: dateIso,
+    fullName: input.fullName.trim(),
+    email: input.email.trim(),
+    organization: input.organization.trim(),
+    projectType: input.projectType.trim(),
+    budgetOrTimeline: input.budgetOrTimeline.trim() || 'A definir en reunión inicial',
+    message: input.message.trim()
+  };
 }
-

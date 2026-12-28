@@ -3,55 +3,57 @@
 
 @layer base {
   :root {
-    --tvc-green-1: #06BE0D;
-    --tvc-green-2: #07C845;
-    --tvc-green-3: #03B16C;
+    --font-display: 'NasalizationRg', 'Nasalization', 'Orbitron', 'Archivo', sans-serif;
+    --font-sans: 'Archivo', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+
+    /* TVC Official Brand Chromatics (Manual de Marca pág. 5) */
+    --tvc-green-vivid: #06BE0D;
+    --tvc-green-bright: #07C845;
+    --tvc-green-primary: #03B16C;
     --tvc-teal: #07C8B2;
     --tvc-purple: #5D117B;
-    --tvc-sand: #C5A678;
-
-    --font-display: 'Nasalization', 'Orbitron', 'Archivo', sans-serif;
-    --font-sans: 'Archivo', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
+    --tvc-lime: #D4FF33;
   }
 
   html {
     font-family: var(--font-sans);
-    scroll-behavior: smooth;
   }
 
-  h1, h2 {
+  h1, h2, .font-display {
     font-family: var(--font-display);
-    font-weight: 400;
-    font-synthesis: none;
-    letter-spacing: 0.02em;
-  }
-
-  h3, h4, h5, h6 {
-    font-family: var(--font-sans);
+    text-wrap: balance;
   }
 }
 
 .font-display {
   font-family: var(--font-display);
-  font-weight: 400;
-  font-synthesis: none;
-  letter-spacing: 0.02em;
 }
 
 .font-sans {
   font-family: var(--font-sans);
 }
 
-.font-mono-num {
+.font-mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
-.text-balance {
-  text-wrap: balance;
+/* Barcode / Editorial Motif from TVC Portfolio Headers */
+.tvc-barcode {
+  background-image: repeating-linear-gradient(
+    to right,
+    currentColor 0px,
+    currentColor 2px,
+    transparent 2px,
+    transparent 4px,
+    currentColor 4px,
+    currentColor 5px,
+    transparent 5px,
+    transparent 8px,
+    currentColor 8px,
+    currentColor 11px,
+    transparent 11px,
+    transparent 13px
+  );
 }

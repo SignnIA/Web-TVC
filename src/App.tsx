@@ -10,6 +10,7 @@ import {
   Compass,
   Cpu,
   Code2,
+  Globe,
   GraduationCap,
   Megaphone,
   Moon,
@@ -27,14 +28,32 @@ import {
   TVC_SERVICES,
   TvcProject,
 } from './data/tvcData';
-import { filterProjects, getCategoryCounts } from './utils/portfolioLogic';
+import {
+  CATEGORY_LABELS,
+  DIFFERENTIATORS_TRANSLATIONS_EN,
+  Language,
+  METRICS_TRANSLATIONS_EN,
+  PROJECT_TRANSLATIONS_EN,
+  SERVICES_TRANSLATIONS_EN,
+  UI_COPY,
+} from './data/translations';
+import {
+  TVC_CONTACT_EMAIL,
+  filterProjects,
+  getCategoryCounts,
+} from './utils/portfolioLogic';
 import { SectionHeaderBanner, TvcCactusIcon } from './components/TvcBrandMark';
 import { ProjectModal } from './components/ProjectModal';
 import { ContactSection } from './components/ContactSection';
-import { TVC_CONTACT_EMAIL } from './utils/portfolioLogic';
+import { SocialLinks } from './components/SocialLinks';
+
+const baseUrl =
+  (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ??
+  '/';
 
 export default function App() {
   const [darkMode, setDarkMode] = useState<boolean>(false);
+  const [lang, setLang] = useState<Language>('es');
   const [selectedCategory, setSelectedCategory] =
     useState<ProjectCategory>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -46,6 +65,8 @@ export default function App() {
   const [heroShowcaseIdx, setHeroShowcaseIdx] = useState<number>(0);
   const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
 
+  const t = UI_COPY[lang];
+
   useEffect(() => {
     const root = document.documentElement;
     if (darkMode) {
@@ -55,6 +76,11 @@ export default function App() {
     }
   }, [darkMode]);
 
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = UI_COPY[lang].pageTitle;
+  }, [lang]);
+
   const categoryCounts = useMemo(() => getCategoryCounts(TVC_PROJECTS), []);
 
   const filteredProjects = useMemo(
@@ -63,11 +89,43 @@ export default function App() {
   );
 
   const heroFeaturedProjects = useMemo(
-    () => [TVC_PROJECTS[0], TVC_PROJECTS[2], TVC_PROJECTS[1]],
+    () => [
+      TVC_PROJECTS[0],
+      TVC_PROJECTS[2],
+      TVC_PROJECTS[1],
+      TVC_PROJECTS[3],
+      TVC_PROJECTS[4],
+    ],
     []
   );
   const currentHeroProject =
     heroFeaturedProjects[heroShowcaseIdx] || heroFeaturedProjects[0];
+
+  const metricsList = lang === 'en' ? METRICS_TRANSLATIONS_EN : TVC_METRICS;
+  const differentiatorsList =
+    lang === 'en' ? DIFFERENTIATORS_TRANSLATIONS_EN : TVC_DIFFERENTIATORS;
+
+  const getLocalizedProject = (project: TvcProject) => {
+    if (lang === 'es') return project;
+    const tr = PROJECT_TRANSLATIONS_EN[project.id];
+    if (!tr) return project;
+    return {
+      ...project,
+      genreLabel: tr.genreLabel,
+      categoryLabel: tr.categoryLabel,
+      client: tr.client,
+      teamSizeOrHardware: tr.teamSizeOrHardware,
+      summary: tr.summary,
+      objective: tr.objective,
+      development: tr.development,
+      highlights: tr.highlights,
+    };
+  };
+
+  const getPlatformLabel = (projectId: string, platform: string) => {
+    if (lang === 'es') return platform;
+    return PROJECT_TRANSLATIONS_EN[projectId]?.platformLabels?.[platform] ?? platform;
+  };
 
   const handleSelectProjectForInquiry = (project: TvcProject) => {
     setActiveProjectModal(null);
@@ -106,7 +164,11 @@ export default function App() {
               ? project.storeLinks?.steamUrl
               : platform === 'Arcade Custom'
                 ? project.storeLinks?.arcadeCustomUrl
-                : undefined;
+                : platform === 'Instalación Interactiva'
+                  ? project.storeLinks?.interactiveInstallationUrl
+                  : undefined;
+
+      const label = getPlatformLabel(project.id, platform);
 
       return (
         <React.Fragment key={platform}>
@@ -116,22 +178,24 @@ export default function App() {
               href={storeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`Ver ${project.title} en ${platform}`}
+              aria-label={`Ver ${project.title} en ${label}`}
               className="font-bold text-[#03B16C] dark:text-[#07C845] underline underline-offset-4 hover:text-[#07C845] dark:hover:text-[#D4FF33] transition-colors"
             >
-              {platform}
+              {label}
             </a>
           ) : (
-            <span>{platform}</span>
+            <span>{label}</span>
           )}
         </React.Fragment>
       );
     });
   };
 
+  const localizedHeroProject = getLocalizedProject(currentHeroProject);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F9F7] text-[#0D1F17] dark:bg-[#07120D] dark:text-[#F0F7F4] transition-colors duration-200">
-      {/* Sticky Top Header — Strictly follows 3-Zone Top Bar Contract */}
+      {/* Sticky Top Header */}
       <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#07120D]/95 backdrop-blur-md border-b border-neutral-200 dark:border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3 md:gap-8">
           {/* Zone 1: Single Brand Wordmark Link */}
@@ -152,47 +216,57 @@ export default function App() {
               href="#proyectos"
               className="hover:text-[#03B16C] dark:hover:text-[#07C845] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
-              Proyectos
+              {t.nav.projects}
             </a>
             <a
               href="#servicios"
               className="hover:text-[#03B16C] dark:hover:text-[#07C845] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
-              Servicios
+              {t.nav.services}
             </a>
             <a
               href="#estudio"
               className="hover:text-[#03B16C] dark:hover:text-[#07C845] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
-              Estudio
+              {t.nav.studio}
             </a>
             <a
               href="#contacto"
               className="hover:text-[#03B16C] dark:hover:text-[#07C845] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
-              Contacto
+              {t.nav.contact}
             </a>
           </nav>
 
-          {/* Zone 3: Theme Toggle + Primary CTA Button (+ Mobile Menu Drawer Trigger on <md) */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {/* Zone 3: Language Switcher + Theme Toggle + Primary CTA Button */}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setLang((prev) => (prev === 'es' ? 'en' : 'es'))}
+              aria-label={t.nav.languageSwitchLabel}
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 sm:px-3 sm:py-2 rounded-xl bg-white dark:bg-[#10261B] border border-neutral-300 dark:border-[#07C845]/30 text-xs font-mono font-bold text-[#0D1F17] dark:text-[#F0F7F4] hover:border-[#03B16C] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Globe className="w-3.5 h-3.5 text-[#03B16C] dark:text-[#07C845]" />
+              <span>{t.nav.languageCode}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setDarkMode((prev) => !prev)}
               aria-label={
-                darkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'
+                darkMode ? t.nav.switchToLight : t.nav.switchToDark
               }
               className="inline-flex items-center gap-2 px-2.5 py-2 sm:px-3.5 sm:py-2 rounded-xl bg-white dark:bg-[#10261B] border border-neutral-300 dark:border-[#07C845]/30 text-xs font-semibold text-[#0D1F17] dark:text-[#F0F7F4] hover:border-[#03B16C] transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               {darkMode ? (
                 <>
                   <Sun className="w-3.5 h-3.5 text-[#D4FF33]" />
-                  <span className="hidden sm:inline">Modo Claro</span>
+                  <span className="hidden sm:inline">{t.nav.lightMode}</span>
                 </>
               ) : (
                 <>
                   <Moon className="w-3.5 h-3.5 text-[#5D117B]" />
-                  <span className="hidden sm:inline">Modo Oscuro</span>
+                  <span className="hidden sm:inline">{t.nav.darkMode}</span>
                 </>
               )}
             </button>
@@ -201,14 +275,14 @@ export default function App() {
               href="#contacto"
               className="px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-[#03B16C] hover:bg-[#07C845] text-white hover:text-[#07120D] font-display text-[11px] sm:text-sm font-bold tracking-wider uppercase transition-colors whitespace-nowrap shrink-0"
             >
-              Iniciar Proyecto
+              {t.nav.startProject}
             </a>
 
             <button
               type="button"
               onClick={() => setMobileNavOpen((prev) => !prev)}
               aria-label={
-                mobileNavOpen ? 'Cerrar menú móvil' : 'Abrir menú móvil'
+                mobileNavOpen ? t.nav.closeMobileMenu : t.nav.openMobileMenu
               }
               aria-expanded={mobileNavOpen}
               className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-neutral-300 dark:border-white/15 text-[#0D1F17] dark:text-white shrink-0"
@@ -231,28 +305,28 @@ export default function App() {
                 onClick={() => setMobileNavOpen(false)}
                 className="py-2 text-[#0D1F17] dark:text-white hover:text-[#03B16C]"
               >
-                Proyectos & Catálogo
+                {t.nav.projectsMobile}
               </a>
               <a
                 href="#servicios"
                 onClick={() => setMobileNavOpen(false)}
                 className="py-2 text-[#0D1F17] dark:text-white hover:text-[#03B16C]"
               >
-                Servicios & Capacidades
+                {t.nav.servicesMobile}
               </a>
               <a
                 href="#estudio"
                 onClick={() => setMobileNavOpen(false)}
                 className="py-2 text-[#0D1F17] dark:text-white hover:text-[#03B16C]"
               >
-                Sobre el Estudio & Filosofía
+                {t.nav.studioMobile}
               </a>
               <a
                 href="#contacto"
                 onClick={() => setMobileNavOpen(false)}
                 className="py-2 text-[#0D1F17] dark:text-white hover:text-[#03B16C]"
               >
-                Contacto Comercial
+                {t.nav.contactMobile}
               </a>
             </div>
           </div>
@@ -266,24 +340,26 @@ export default function App() {
           className="pt-8 pb-16 sm:pt-12 sm:pb-24 relative overflow-hidden"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            {/* 2-Column Hero Split (items-stretch for equal visual height) */}
+            {/* 2-Column Hero Split */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
               {/* Left Column: High-Impact Typography & Value Proposition */}
               <div className="lg:col-span-7 flex flex-col justify-between">
                 <div className="space-y-6">
                   <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#5D117B] dark:text-[#07C8B2] font-bold">
-                    <span>Desarrollo de Videojuegos & Experiencias Interactivas</span>
+                    <span>{t.hero.kicker}</span>
                   </div>
 
                   <h1
                     className="font-display font-bold tracking-tight text-[#0D1F17] dark:text-white leading-[1.08]"
                     style={{ fontSize: 'clamp(2.25rem, 4vw, 3.65rem)' }}
                   >
-                    EXPERIENCIAS QUE NO SOLO SE JUEGAN: ENSEÑAN, COMUNICAN Y GENERAN IMPACTO.
+                    {t.hero.headline}
                   </h1>
 
                   <p className="text-base sm:text-lg text-neutral-700 dark:text-neutral-300 leading-relaxed max-w-2xl">
-                    En <strong>TVC Games</strong> desarrollamos videojuegos educativos, advergames publicitarios, proyectos culturales e instalaciones con hardware a medida como parte de un proceso de creación compartido.
+                    {t.hero.leadBefore}
+                    <strong>{t.hero.leadBrand}</strong>
+                    {t.hero.leadAfter}
                   </p>
                 </div>
 
@@ -293,7 +369,7 @@ export default function App() {
                       href="#proyectos"
                       className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#03B16C] hover:bg-[#07C845] text-white hover:text-[#07120D] font-display text-sm font-bold tracking-wider uppercase transition-colors whitespace-nowrap shrink-0 shadow-sm"
                     >
-                      <span>Explorar Catálogo 2026</span>
+                      <span>{t.hero.ctaCatalog}</span>
                       <ArrowRight className="w-4 h-4" />
                     </a>
 
@@ -301,7 +377,7 @@ export default function App() {
                       href="#servicios"
                       className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border border-neutral-300 dark:border-white/20 hover:border-[#03B16C] dark:hover:border-[#07C845] text-sm font-semibold text-[#0D1F17] dark:text-white transition-colors whitespace-nowrap shrink-0"
                     >
-                      <span>Ver Servicios & Capacidades</span>
+                      <span>{t.hero.ctaServices}</span>
                     </a>
                   </div>
                 </div>
@@ -313,7 +389,7 @@ export default function App() {
                   {/* Spotlight Top Bar */}
                   <div className="px-5 py-3.5 bg-[#03B16C] text-white flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-xs font-bold uppercase tracking-wider shrink-0">
-                      Destacado · {currentHeroProject.year}
+                      {t.hero.spotlightLabel} · {currentHeroProject.year}
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
                       {heroFeaturedProjects.map((proj, idx) => (
@@ -330,7 +406,9 @@ export default function App() {
                         >
                           {proj.id === 'en-el-nombre-de-la-ley'
                             ? 'En el Nombre de la Ley'
-                            : proj.title.split(' ')[0]}
+                            : proj.id === 'edet-arcade'
+                              ? 'EDET'
+                              : proj.title}
                         </button>
                       ))}
                     </div>
@@ -349,7 +427,8 @@ export default function App() {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent flex flex-col justify-end p-5">
                       <span className="text-xs font-mono text-[#D4FF33]">
-                        {currentHeroProject.genreLabel} · {currentHeroProject.client}
+                        {localizedHeroProject.genreLabel} ·{' '}
+                        {localizedHeroProject.client}
                       </span>
                       <h2 className="font-display text-xl sm:text-2xl font-bold text-white tracking-wide mt-0.5">
                         {currentHeroProject.title}
@@ -360,7 +439,7 @@ export default function App() {
                   {/* Card Footer */}
                   <div className="p-5 flex flex-col justify-between gap-4 shrink-0">
                     <p className="text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed">
-                      {currentHeroProject.summary}
+                      {localizedHeroProject.summary}
                     </p>
                     <div className="flex items-center justify-between gap-4 pt-3 border-t border-neutral-200 dark:border-white/10">
                       <span className="text-xs font-mono text-neutral-500 dark:text-neutral-400">
@@ -369,10 +448,10 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setActiveProjectModal(currentHeroProject)}
-                        aria-label={`Ver ficha completa de ${currentHeroProject.title}`}
+                        aria-label={`${t.hero.viewSheetAria} ${currentHeroProject.title}`}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#03B16C]/10 dark:bg-[#07C845]/15 text-[#03B16C] dark:text-[#07C845] hover:bg-[#03B16C] hover:text-white dark:hover:bg-[#07C845] dark:hover:text-[#07120D] text-xs font-display font-bold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap shrink-0"
                       >
-                        <span>Ver Ficha</span>
+                        <span>{t.hero.viewSheet}</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
@@ -383,7 +462,7 @@ export default function App() {
 
             {/* Full-Width 4-Column Metrics Row Below Hero Split */}
             <div className="mt-12 pt-8 border-t border-neutral-200 dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {TVC_METRICS.map((metric, idx) => (
+              {metricsList.map((metric, idx) => (
                 <div
                   key={idx}
                   className="p-5 rounded-2xl bg-white dark:bg-[#0D1F17] border border-neutral-200 dark:border-white/10 flex flex-col justify-between"
@@ -414,8 +493,8 @@ export default function App() {
             {/* Section Header */}
             <div className="mb-10">
               <SectionHeaderBanner
-                titleLines={['NUESTROS', 'TRABAJOS']}
-                subtitle="Catálogo Oficial 2025–2026"
+                titleLines={[...t.projectsSection.titleLines]}
+                subtitle={t.projectsSection.subtitle}
                 variant="green"
               />
             </div>
@@ -423,12 +502,13 @@ export default function App() {
             {/* Interactive Category Filter Control Bar */}
             <div
               role="group"
-              aria-label="Filtrar proyectos por categoría"
+              aria-label={t.projectsSection.filterAria}
               className="flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-[#F0F7F4] dark:bg-[#10261B] border border-[#03B16C]/15 dark:border-[#07C845]/20 mb-10"
             >
               {PROJECT_CATEGORIES.map((cat) => {
                 const isActive = selectedCategory === cat.id;
                 const count = categoryCounts[cat.id];
+                const label = CATEGORY_LABELS[lang][cat.id];
                 return (
                   <button
                     key={cat.id}
@@ -440,7 +520,7 @@ export default function App() {
                         : 'text-neutral-700 dark:text-neutral-300 hover:text-[#03B16C] dark:hover:text-[#07C845]'
                     }`}
                   >
-                    {cat.label} ({count})
+                    {label} ({count})
                   </button>
                 );
               })}
@@ -450,10 +530,10 @@ export default function App() {
             {filteredProjects.length === 0 ? (
               <div className="p-12 rounded-2xl border border-neutral-200 dark:border-white/10 text-center space-y-4">
                 <p className="font-display text-lg font-bold text-[#0D1F17] dark:text-white">
-                  No se encontraron proyectos con ese criterio
+                  {t.projectsSection.emptyTitle}
                 </p>
                 <p className="text-sm text-neutral-600 dark:text-neutral-400">
-                  Probá limpiando el filtro de búsqueda o seleccionando todas las categorías.
+                  {t.projectsSection.emptyBody}
                 </p>
                 <button
                   type="button"
@@ -463,12 +543,13 @@ export default function App() {
                   }}
                   className="px-4 py-2 rounded-xl bg-[#03B16C] text-white text-xs font-semibold cursor-pointer"
                 >
-                  Mostrar todos los proyectos
+                  {t.projectsSection.showAll}
                 </button>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8">
                 {filteredProjects.map((project) => {
+                  const localized = getLocalizedProject(project);
                   const colSpanClass =
                     selectedCategory === 'all' && !searchQuery
                       ? project.featuredSpan
@@ -506,7 +587,7 @@ export default function App() {
                           <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-2">
                             <div>
                               <p className="text-xs font-mono text-[#D4FF33] uppercase tracking-wider">
-                                {project.genreLabel}
+                                {localized.genreLabel}
                               </p>
                               <h3 className="font-display text-xl sm:text-2xl font-bold text-white tracking-wide mt-0.5">
                                 {project.title}
@@ -515,18 +596,18 @@ export default function App() {
                           </div>
                         </div>
 
-                        {/* Card Text Content (Lead directly with clean unboxed metadata) */}
+                        {/* Card Text Content */}
                         <div className="p-6 space-y-3">
                           <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
                             <span className="font-semibold text-[#03B16C] dark:text-[#07C845]">
-                              {project.client}
+                              {localized.client}
                             </span>
                             <span aria-hidden="true">·</span>
-                            <span>{project.teamSizeOrHardware}</span>
+                            <span>{localized.teamSizeOrHardware}</span>
                           </div>
 
                           <p className="text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed">
-                            {project.summary}
+                            {localized.summary}
                           </p>
                         </div>
                       </div>
@@ -540,10 +621,10 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setActiveProjectModal(project)}
-                          aria-label={`Ver ficha completa de ${project.title}`}
+                          aria-label={`${t.hero.viewSheetAria} ${project.title}`}
                           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#03B16C]/10 dark:bg-[#07C845]/15 text-[#03B16C] dark:text-[#07C845] hover:bg-[#03B16C] hover:text-white dark:hover:bg-[#07C845] dark:hover:text-[#07120D] text-xs font-display font-bold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap shrink-0"
                         >
-                          <span>Ver Ficha</span>
+                          <span>{t.projectsSection.viewSheet}</span>
                           <ArrowUpRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
@@ -564,12 +645,12 @@ export default function App() {
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
               <div className="space-y-4">
                 <SectionHeaderBanner
-                  titleLines={['QUÉ', 'HACEMOS']}
-                  subtitle="Servicios & Capacidades"
+                  titleLines={[...t.servicesSection.titleLines]}
+                  subtitle={t.servicesSection.subtitle}
                   variant="white"
                 />
                 <p className="text-base text-neutral-700 dark:text-neutral-300 max-w-2xl">
-                  Desarrollamos experiencias interactivas adaptadas a distintos objetivos. Trabajamos con instituciones, marcas y equipos que buscan explorar el potencial del videojuego como herramienta de comunicación, aprendizaje o expresión.
+                  {t.servicesSection.lead}
                 </p>
               </div>
             </div>
@@ -579,6 +660,10 @@ export default function App() {
               {TVC_SERVICES.map((service, index) => {
                 const spanClass =
                   index < 2 ? 'lg:col-span-6' : 'lg:col-span-4';
+                const localizedService =
+                  lang === 'en'
+                    ? SERVICES_TRANSLATIONS_EN[service.id] ?? service
+                    : service;
                 return (
                   <div
                     key={service.id}
@@ -592,15 +677,15 @@ export default function App() {
                       </div>
 
                       <h3 className="font-display text-xl font-bold text-[#0D1F17] dark:text-white tracking-wide">
-                        {service.title}
+                        {localizedService.title}
                       </h3>
 
                       <p className="text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed">
-                        {service.description}
+                        {localizedService.description}
                       </p>
 
                       <ul className="space-y-2 pt-2">
-                        {service.deliverables.map((item, idx) => (
+                        {localizedService.deliverables.map((item, idx) => (
                           <li
                             key={idx}
                             className="flex items-start gap-2 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300"
@@ -614,16 +699,17 @@ export default function App() {
 
                     <div className="pt-4 border-t border-neutral-200 dark:border-white/10 flex items-center justify-between gap-2 text-xs">
                       <span className="text-neutral-500 dark:text-neutral-400 truncate">
-                        Caso: {service.relatedProjectCode}
+                        {t.servicesSection.casePrefix}{' '}
+                        {localizedService.relatedProjectCode}
                       </span>
                       <a
                         href="#contacto"
                         onClick={() =>
-                          setPreselectedInquiryTitle(service.title)
+                          setPreselectedInquiryTitle(localizedService.title)
                         }
                         className="font-display font-bold uppercase tracking-wider text-[#03B16C] dark:text-[#07C845] hover:underline whitespace-nowrap shrink-0"
                       >
-                        Consultar →
+                        {t.servicesSection.inquire}
                       </a>
                     </div>
                   </div>
@@ -643,23 +729,25 @@ export default function App() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
               <div className="lg:col-span-7 space-y-6">
                 <SectionHeaderBanner
-                  titleLines={['QUIENES', 'SOMOS']}
-                  subtitle="Filosofía Cooperativa"
+                  titleLines={[...t.studioSection.whoTitleLines]}
+                  subtitle={t.studioSection.whoSubtitle}
                   variant="green"
                 />
 
                 <div className="space-y-4 text-base text-neutral-700 dark:text-neutral-200 leading-relaxed">
                   <p>
-                    En <strong>TVC Games</strong> desarrollamos videojuegos y experiencias interactivas como parte de un proceso de creación compartido.
+                    {t.studioSection.whoP1Before}
+                    <strong>{t.studioSection.whoP1Brand}</strong>
+                    {t.studioSection.whoP1After}
                   </p>
                   <p>
-                    Trabajamos en <strong>proyectos educativos, culturales y de entretenimiento</strong>, con una mirada atenta al impacto que puede tener el juego en distintos contextos.
+                    {t.studioSection.whoP2Before}
+                    <strong>{t.studioSection.whoP2Strong}</strong>
+                    {t.studioSection.whoP2After}
                   </p>
-                  <p>
-                    Construimos cada proyecto en diálogo: intercambiando ideas, ajustando y encontrando la mejor forma de transformar una intención en una experiencia jugable.
-                  </p>
+                  <p>{t.studioSection.whoP3}</p>
                   <p className="font-semibold text-[#03B16C] dark:text-[#07C845] text-lg">
-                    Creamos experiencias que no solo se juegan, sino que también enseñan, comunican y generan impacto.
+                    {t.studioSection.whoP4}
                   </p>
                 </div>
               </div>
@@ -667,13 +755,13 @@ export default function App() {
               <div className="lg:col-span-5">
                 <div className="rounded-2xl overflow-hidden border-2 border-[#03B16C] shadow-lg bg-[#07120D]">
                   <img
-                    src={`${import.meta.env.BASE_URL}assets/tvc/team_stage.jpg`}
-                    alt="Integrantes de Tucumán Videojuego Cooperativa presentando en escenario"
+                    src={`${baseUrl}assets/tvc/team_stage.jpg`}
+                    alt={t.studioSection.stageAlt}
                     referrerPolicy="no-referrer"
                     className="w-full h-80 sm:h-96 object-cover object-top"
                   />
                   <div className="p-4 bg-[#03B16C] text-white text-xs font-mono">
-                    Presentación oficial y articulación con la comunidad de desarrollo en Tucumán.
+                    {t.studioSection.stageCaption}
                   </div>
                 </div>
               </div>
@@ -683,20 +771,29 @@ export default function App() {
             <div className="p-6 sm:p-10 rounded-2xl bg-[#03B16C] text-white grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-6 space-y-6">
                 <SectionHeaderBanner
-                  titleLines={['CÓMO', 'TRABAJAMOS']}
-                  subtitle="Metodología en Diálogo"
+                  titleLines={[...t.studioSection.howTitleLines]}
+                  subtitle={t.studioSection.howSubtitle}
                   variant="lime"
                 />
 
                 <div className="space-y-4 text-base text-white/95 leading-relaxed">
                   <p>
-                    <strong>Adaptamos</strong> los proyectos a las necesidades de cada producción: su <strong>finalidad, público objetivo, estética y experiencia completa</strong>.
+                    <strong>{t.studioSection.howP1Strong1}</strong>
+                    {t.studioSection.howP1Mid}
+                    <strong>{t.studioSection.howP1Strong2}</strong>
+                    {t.studioSection.howP1End}
                   </p>
                   <p>
-                    Trabajamos de manera <strong>colaborativa</strong>, manteniendo un <strong>diálogo constante</strong> con quienes forman parte del proyecto.
+                    {t.studioSection.howP2Before}
+                    <strong>{t.studioSection.howP2Strong1}</strong>
+                    {t.studioSection.howP2Mid}
+                    <strong>{t.studioSection.howP2Strong2}</strong>
+                    {t.studioSection.howP2End}
                   </p>
                   <p>
-                    Nos interesa que cada decisión de diseño responda a una <strong>experiencia concreta</strong> que queremos generar.
+                    {t.studioSection.howP3Before}
+                    <strong>{t.studioSection.howP3Strong}</strong>
+                    {t.studioSection.howP3End}
                   </p>
                 </div>
               </div>
@@ -704,8 +801,8 @@ export default function App() {
               <div className="lg:col-span-6">
                 <div className="rounded-xl overflow-hidden border-2 border-[#D4FF33]/50 shadow-lg bg-[#07120D]">
                   <img
-                    src={`${import.meta.env.BASE_URL}assets/tvc/como_trabajamos_playtest.jpg`}
-                    alt="Familia jugando una experiencia interactiva de TVC en pantalla gigante"
+                    src={`${baseUrl}assets/tvc/como_trabajamos_playtest.jpg`}
+                    alt={t.studioSection.playtestAlt}
                     referrerPolicy="no-referrer"
                     className="w-full h-64 sm:h-80 object-cover"
                   />
@@ -717,15 +814,15 @@ export default function App() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
               <div className="lg:col-span-8 space-y-8">
                 <SectionHeaderBanner
-                  titleLines={['QUÉ NOS', 'DIFERENCIA']}
-                  subtitle="Valor Diferencial TVC"
+                  titleLines={[...t.studioSection.diffTitleLines]}
+                  subtitle={t.studioSection.diffSubtitle}
                   variant="green"
                 />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  {TVC_DIFFERENTIATORS.map((diff) => (
+                  {differentiatorsList.map((diff) => (
                     <div
-                      key={diff.title}
+                      key={diff.number}
                       className="p-5 rounded-2xl bg-[#F6F9F7] dark:bg-[#0D1F17] border border-neutral-200 dark:border-white/10 space-y-2"
                     >
                       <h3 className="font-display text-sm sm:text-base font-bold text-[#0D1F17] dark:text-white">
@@ -742,13 +839,13 @@ export default function App() {
               <div className="lg:col-span-4">
                 <div className="rounded-2xl overflow-hidden border border-neutral-200 dark:border-white/15 bg-[#F6F9F7] dark:bg-[#0D1F17] p-4">
                   <img
-                    src="/assets/tvc/ley_poster_ilustrado.jpg"
-                    alt="Póster ilustrado de En el Nombre de la Ley — Honorable Legislatura de Tucumán"
+                    src={`${baseUrl}assets/tvc/ley_poster_ilustrado.jpg`}
+                    alt={t.studioSection.posterAlt}
                     referrerPolicy="no-referrer"
                     className="w-full rounded-xl object-cover"
                   />
                   <p className="mt-3 text-xs font-mono text-neutral-500 dark:text-neutral-400 text-center">
-                    Arte original · En el Nombre de la Ley (2025)
+                    {t.studioSection.posterCaption}
                   </p>
                 </div>
               </div>
@@ -758,6 +855,7 @@ export default function App() {
 
         {/* FORMULARIO DE CONTACTO COMERCIAL */}
         <ContactSection
+          lang={lang}
           preselectedProjectTitle={preselectedInquiryTitle}
           onClearPreselected={() => setPreselectedInquiryTitle(null)}
         />
@@ -769,32 +867,44 @@ export default function App() {
           <div className="flex items-center gap-4">
             <TvcCactusIcon className="w-10 h-10 shrink-0" />
             <div>
-              <p className="font-display text-base font-bold text-white tracking-wider">
+              <p className="font-display text-base font-bold text-[#03B16C] dark:text-[#07C845] tracking-wider">
                 TVC GAMES
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-6 text-xs font-medium">
-            <a href="#proyectos" className="hover:text-[#07C845] transition-colors">
-              Proyectos
+            <a
+              href="#proyectos"
+              className="hover:text-[#07C845] transition-colors"
+            >
+              {t.footer.projects}
             </a>
-            <a href="#servicios" className="hover:text-[#07C845] transition-colors">
-              Servicios
+            <a
+              href="#servicios"
+              className="hover:text-[#07C845] transition-colors"
+            >
+              {t.footer.services}
             </a>
-            <a href="#estudio" className="hover:text-[#07C845] transition-colors">
-              Quiénes Somos
+            <a
+              href="#estudio"
+              className="hover:text-[#07C845] transition-colors"
+            >
+              {t.footer.whoWeAre}
             </a>
-            <a href="#contacto" className="hover:text-[#07C845] transition-colors">
-              Contacto
+            <a
+              href="#contacto"
+              className="hover:text-[#07C845] transition-colors"
+            >
+              {t.footer.contact}
             </a>
           </div>
+
+          <SocialLinks variant="footer" />
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/50">
-          <p>
-            © 2025–2026 TVC Games. Todos los derechos reservados.
-          </p>
+          <p>{t.footer.rights}</p>
           <a
             href={`mailto:${TVC_CONTACT_EMAIL}`}
             className="text-white/80 hover:text-[#07C845] transition-colors font-mono"
@@ -807,6 +917,7 @@ export default function App() {
       {/* Project Case Study Modal */}
       <ProjectModal
         project={activeProjectModal}
+        lang={lang}
         onClose={() => setActiveProjectModal(null)}
         onSelectForInquiry={handleSelectProjectForInquiry}
       />

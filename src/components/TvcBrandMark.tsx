@@ -5,20 +5,32 @@ interface TvcCactusIconProps {
   variant?: 'framed' | 'free';
 }
 
+const baseUrl =
+  (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ??
+  '/';
+
 /**
- * Official TVC Games logo component using the user-supplied asset
- * (/assets/aistudio/TVC_color_-_invertida_17a5510a.png).
+ * Official TVC Games cactus logo component recolored to match TVC GAMES text
+ * (#03B16C in light mode, #07C845 in dark mode).
  */
 export const TvcCactusIcon: React.FC<TvcCactusIconProps> = ({
   className = 'w-10 h-10',
 }) => {
   return (
-    <img
-      src="/assets/aistudio/TVC_color_-_invertida_17a5510a.png"
-      alt="TVC Games Logo"
-      referrerPolicy="no-referrer"
-      className={`${className} object-contain select-none`}
-    />
+    <>
+      <img
+        src={`${baseUrl}assets/tvc/tvc_cactus_brand.png`}
+        alt="TVC Games Logo"
+        referrerPolicy="no-referrer"
+        className={`${className} object-contain select-none dark:hidden`}
+      />
+      <img
+        src={`${baseUrl}assets/tvc/tvc_cactus_brand_dark.png`}
+        alt="TVC Games Logo"
+        referrerPolicy="no-referrer"
+        className={`${className} object-contain select-none hidden dark:block`}
+      />
+    </>
   );
 };
 

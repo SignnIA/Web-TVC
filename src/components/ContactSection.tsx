@@ -10,31 +10,42 @@ import {
   ContactFormValues,
   TVC_CONTACT_EMAIL,
   buildInquiryMailtoUrl,
+  isOtherOption,
+  resolveSelectedOption,
   validateContactForm,
 } from '../utils/portfolioLogic';
+import { Language, UI_COPY } from '../data/translations';
+import { SocialLinks } from './SocialLinks';
 
 interface SubmittedBrief extends ContactFormValues {
   id: string;
   submittedAt: string;
   mailtoUrl: string;
+  resolvedProjectType: string;
 }
 
 interface ContactSectionProps {
+  lang: Language;
   preselectedProjectTitle?: string | null;
   onClearPreselected?: () => void;
 }
 
 export const ContactSection: React.FC<ContactSectionProps> = ({
+  lang,
   preselectedProjectTitle,
   onClearPreselected,
 }) => {
+  const t = UI_COPY[lang].contact;
+
   const [formValues, setFormValues] = useState<ContactFormValues>({
     name: '',
     organization: '',
     email: '',
     phone: '',
-    projectType: 'Videojuego Educativo (Edutainment)',
-    budgetRange: 'Institucional / A cotizar',
+    projectType: UI_COPY[lang].contact.projectTypeOptions[0],
+    customProjectType: '',
+    budgetRange: UI_COPY[lang].contact.budgetOptions[0],
+    customBudgetRange: '',
     message: '',
   });
 
@@ -42,21 +53,47 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
     Partial<Record<keyof ContactFormValues, string>>
   >({});
   const [submittedBriefs, setSubmittedBriefs] = useState<SubmittedBrief[]>([]);
-  const [lastSubmitted, setLastSubmitted] = useState<SubmittedBrief | null>(null);
+  const [lastSubmitted, setLastSubmitted] = useState<SubmittedBrief | null>(
+    null
+  );
+
+  // Sync select values cleanly when language switches
+  useEffect(() => {
+    const prevLang: Language = lang === 'es' ? 'en' : 'es';
+    const prevProjectIdx = (
+      UI_COPY[prevLang].contact.projectTypeOptions as readonly string[]
+    ).indexOf(formValues.projectType);
+    const prevBudgetIdx = (
+      UI_COPY[prevLang].contact.budgetOptions as readonly string[]
+    ).indexOf(formValues.budgetRange);
+
+    if (prevProjectIdx !== -1 || prevBudgetIdx !== -1) {
+      setFormValues((prev) => ({
+        ...prev,
+        projectType:
+          prevProjectIdx !== -1
+            ? UI_COPY[lang].contact.projectTypeOptions[prevProjectIdx]
+            : prev.projectType,
+        budgetRange:
+          prevBudgetIdx !== -1
+            ? UI_COPY[lang].contact.budgetOptions[prevBudgetIdx]
+            : prev.budgetRange,
+      }));
+    }
+  }, [lang]);
 
   useEffect(() => {
     if (preselectedProjectTitle) {
       setFormValues((prev) => ({
         ...prev,
-        message: `Hola equipo de TVC Games, nos interesa conversar sobre un desarrollo inspirado en "${preselectedProjectTitle}" para nuestra organización.`,
+        message: UI_COPY[lang].contact.preselectedTemplate(
+          preselectedProjectTitle
+        ),
       }));
     }
-  }, [preselectedProjectTitle]);
+  }, [preselectedProjectTitle, lang]);
 
-  const handleChange = (
-    field: keyof ContactFormValues,
-    value: string
-  ) => {
+  const handleChange = (field: keyof ContactFormValues, value: string) => {
     setFormValues((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
       setErrors((prev) => {
@@ -69,29 +106,36 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const validation = validateContactForm(formValues);
+    const validation = validateContactForm(formValues, lang);
     if (!validation.valid) {
       setErrors(validation.errors);
       return;
     }
 
-    const mailtoUrl = buildInquiryMailtoUrl(formValues);
+    const mailtoUrl = buildInquiryMailtoUrl(formValues, lang);
+    const resolvedProjectType = resolveSelectedOption(
+      formValues.projectType,
+      formValues.customProjectType
+    );
 
     const newBrief: SubmittedBrief = {
       ...formValues,
       id: `TVC-${100 + submittedBriefs.length + 1}`,
-      submittedAt: new Date().toLocaleTimeString('es-AR', {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
+      submittedAt: new Date().toLocaleTimeString(
+        lang === 'en' ? 'en-US' : 'es-AR',
+        {
+          hour: '2-digit',
+          minute: '2-digit',
+        }
+      ),
       mailtoUrl,
+      resolvedProjectType,
     };
 
     setSubmittedBriefs((prev) => [newBrief, ...prev]);
     setLastSubmitted(newBrief);
     setErrors({});
 
-    // Trigger mail client to send inquiry directly to info@tvcgames.com
     const mailLink = document.createElement('a');
     mailLink.href = mailtoUrl;
     mailLink.style.display = 'none';
@@ -104,12 +148,17 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
       organization: '',
       email: '',
       phone: '',
-      projectType: 'Videojuego Educativo (Edutainment)',
-      budgetRange: 'Institucional / A cotizar',
+      projectType: t.projectTypeOptions[0],
+      customProjectType: '',
+      budgetRange: t.budgetOptions[0],
+      customBudgetRange: '',
       message: '',
     });
     if (onClearPreselected) onClearPreselected();
   };
+
+  const showCustomProjectType = isOtherOption(formValues.projectType);
+  const showCustomBudgetRange = isOtherOption(formValues.budgetRange);
 
   return (
     <section
@@ -118,21 +167,21 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          {/* Left Column: Direct Contact Info (Exclusively info@tvcgames.com) */}
+          {/* Left Column: Direct Contact Info + Social Media Channels */}
           <div className="lg:col-span-5 space-y-8">
             <div>
               <span className="inline-block px-3 py-1 rounded bg-[#5D117B] text-white font-mono text-xs font-bold uppercase tracking-wider mb-4">
-                Contacto Comercial & Alianzas
+                {t.badge}
               </span>
               <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-wider uppercase leading-tight">
-                CONSTRUYAMOS TU PRÓXIMA EXPERIENCIA
+                {t.heading}
               </h2>
               <p className="mt-4 text-base text-white/90 leading-relaxed">
-                Trabajamos en diálogo con instituciones públicas, escuelas, empresas, bandas y estudios que buscan transformar una intención en una experiencia jugable con impacto real.
+                {t.lead}
               </p>
             </div>
 
-            {/* Official Email Channel Only */}
+            {/* Official Email Channel & Location */}
             <div className="space-y-4 pt-4 border-t border-white/20">
               <a
                 href={`mailto:${TVC_CONTACT_EMAIL}`}
@@ -143,7 +192,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                 </div>
                 <div>
                   <span className="block text-xs font-mono uppercase tracking-wider text-white/75">
-                    Correo Electrónico Oficial
+                    {t.emailLabel}
                   </span>
                   <span className="font-sans text-lg sm:text-xl font-bold">
                     {TVC_CONTACT_EMAIL}
@@ -153,10 +202,16 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
 
               <div className="flex items-center gap-3 text-sm text-white/85 pt-2">
                 <MapPin className="w-4 h-4 text-[#D4FF33] shrink-0" />
-                <span>
-                  San Miguel de Tucumán, Tucumán, Argentina · Proyección Internacional
-                </span>
+                <span>{t.location}</span>
               </div>
+            </div>
+
+            {/* Social Media Channels */}
+            <div className="space-y-3 pt-4 border-t border-white/20">
+              <span className="block text-xs font-mono uppercase tracking-wider text-white/80">
+                {t.socialHeading}
+              </span>
+              <SocialLinks variant="contact" />
             </div>
           </div>
 
@@ -166,15 +221,16 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
                 <div>
                   <h3 className="font-display text-xl sm:text-2xl font-bold text-[#0D1F17] dark:text-white">
-                    SOLICITAR PROPUESTA O REUNIÓN
+                    {t.formHeading}
                   </h3>
                   <p className="text-sm text-neutral-600 dark:text-neutral-300 mt-1">
-                    Tu consulta será enviada directamente a <strong>{TVC_CONTACT_EMAIL}</strong>.
+                    {t.formLeadBefore}
+                    <strong>{TVC_CONTACT_EMAIL}</strong>.
                   </p>
                 </div>
                 {preselectedProjectTitle && (
                   <span className="text-xs font-mono text-[#03B16C] dark:text-[#07C845]">
-                    Ref: {preselectedProjectTitle}
+                    {t.refPrefix} {preselectedProjectTitle}
                   </span>
                 )}
               </div>
@@ -188,16 +244,22 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                     <CheckCircle2 className="w-5 h-5 text-[#03B16C] dark:text-[#07C845] shrink-0 mt-0.5" />
                     <div className="space-y-2">
                       <p className="font-bold text-[#0D1F17] dark:text-white">
-                        ¡Consulta preparada y enviada a {TVC_CONTACT_EMAIL} ({lastSubmitted.id})!
+                        {t.confirmTitle} {TVC_CONTACT_EMAIL} (
+                        {lastSubmitted.id})
                       </p>
                       <p className="text-neutral-700 dark:text-neutral-200">
-                        Gracias <strong>{lastSubmitted.name}</strong> ({lastSubmitted.organization}). Tu solicitud sobre <strong>{lastSubmitted.projectType}</strong> fue dirigida a <strong>{TVC_CONTACT_EMAIL}</strong>.
+                        {t.confirmThanks}{' '}
+                        <strong>{lastSubmitted.name}</strong> (
+                        {lastSubmitted.organization}). {t.confirmAbout}{' '}
+                        <strong>{lastSubmitted.resolvedProjectType}</strong>{' '}
+                        {t.confirmDirectedTo}{' '}
+                        <strong>{TVC_CONTACT_EMAIL}</strong>.
                       </p>
                       <a
                         href={lastSubmitted.mailtoUrl}
                         className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-[#03B16C] dark:text-[#07C845] underline"
                       >
-                        Abrir nuevamente en tu cliente de correo ({TVC_CONTACT_EMAIL})
+                        {t.confirmReopen} ({TVC_CONTACT_EMAIL})
                       </a>
                     </div>
                   </div>
@@ -211,14 +273,14 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                       htmlFor="contact-name"
                       className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 mb-1.5"
                     >
-                      Nombre y Apellido *
+                      {t.nameLabel}
                     </label>
                     <input
                       id="contact-name"
                       type="text"
                       value={formValues.name}
                       onChange={(e) => handleChange('name', e.target.value)}
-                      placeholder="Ej. Rosario Paz"
+                      placeholder={t.namePlaceholder}
                       className="w-full px-4 py-2.5 rounded-xl bg-[#F6F9F7] dark:bg-[#07120D] border border-neutral-300 dark:border-white/15 text-sm text-[#0D1F17] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#03B16C]"
                     />
                     {errors.name && (
@@ -234,7 +296,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                       htmlFor="contact-org"
                       className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 mb-1.5"
                     >
-                      Institución / Marca / Estudio *
+                      {t.orgLabel}
                     </label>
                     <input
                       id="contact-org"
@@ -243,7 +305,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                       onChange={(e) =>
                         handleChange('organization', e.target.value)
                       }
-                      placeholder="Ej. Secretaría de Cultura / Empresa"
+                      placeholder={t.orgPlaceholder}
                       className="w-full px-4 py-2.5 rounded-xl bg-[#F6F9F7] dark:bg-[#07120D] border border-neutral-300 dark:border-white/15 text-sm text-[#0D1F17] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#03B16C]"
                     />
                     {errors.organization && (
@@ -261,14 +323,14 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                       htmlFor="contact-email"
                       className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 mb-1.5"
                     >
-                      Correo Electrónico *
+                      {t.emailInputLabel}
                     </label>
                     <input
                       id="contact-email"
                       type="email"
                       value={formValues.email}
                       onChange={(e) => handleChange('email', e.target.value)}
-                      placeholder="contacto@organizacion.com"
+                      placeholder={t.emailPlaceholder}
                       className="w-full px-4 py-2.5 rounded-xl bg-[#F6F9F7] dark:bg-[#07120D] border border-neutral-300 dark:border-white/15 text-sm text-[#0D1F17] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#03B16C]"
                     />
                     {errors.email && (
@@ -284,14 +346,14 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                       htmlFor="contact-phone"
                       className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 mb-1.5"
                     >
-                      Teléfono / WhatsApp (Opcional)
+                      {t.phoneLabel}
                     </label>
                     <input
                       id="contact-phone"
                       type="tel"
                       value={formValues.phone}
                       onChange={(e) => handleChange('phone', e.target.value)}
-                      placeholder="+54 381 ..."
+                      placeholder={t.phonePlaceholder}
                       className="w-full px-4 py-2.5 rounded-xl bg-[#F6F9F7] dark:bg-[#07120D] border border-neutral-300 dark:border-white/15 text-sm text-[#0D1F17] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#03B16C]"
                     />
                   </div>
@@ -303,7 +365,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                       htmlFor="contact-project-type"
                       className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 mb-1.5"
                     >
-                      Línea de Desarrollo *
+                      {t.projectTypeLabel}
                     </label>
                     <select
                       id="contact-project-type"
@@ -313,22 +375,39 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                       }
                       className="w-full px-4 py-2.5 rounded-xl bg-[#F6F9F7] dark:bg-[#07120D] border border-neutral-300 dark:border-white/15 text-sm text-[#0D1F17] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#03B16C]"
                     >
-                      <option value="Videojuego Educativo (Edutainment)">
-                        Videojuego Educativo (Edutainment)
-                      </option>
-                      <option value="Videojuego Publicitario (Advergame)">
-                        Videojuego Publicitario (Advergame)
-                      </option>
-                      <option value="Proyecto Cultural Interactivo">
-                        Proyecto Cultural Interactivo
-                      </option>
-                      <option value="Instalación Física / Hardware Custom / VR-AR">
-                        Instalación Física / Hardware Custom / VR-AR
-                      </option>
-                      <option value="Servicios de Desarrollo para Estudios (Co-Dev)">
-                        Servicios de Desarrollo para Estudios (Co-Dev)
-                      </option>
+                      {t.projectTypeOptions.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
                     </select>
+
+                    {showCustomProjectType && (
+                      <div className="mt-2.5">
+                        <label
+                          htmlFor="contact-custom-project-type"
+                          className="block text-[11px] font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-400 mb-1"
+                        >
+                          {t.customProjectTypeLabel}
+                        </label>
+                        <input
+                          id="contact-custom-project-type"
+                          type="text"
+                          value={formValues.customProjectType || ''}
+                          onChange={(e) =>
+                            handleChange('customProjectType', e.target.value)
+                          }
+                          placeholder={t.customProjectTypePlaceholder}
+                          className="w-full px-3.5 py-2 rounded-xl bg-[#F6F9F7] dark:bg-[#07120D] border border-[#03B16C]/50 dark:border-[#07C845]/50 text-sm text-[#0D1F17] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#03B16C]"
+                        />
+                        {errors.customProjectType && (
+                          <p className="mt-1.5 flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                            <span>{errors.customProjectType}</span>
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div>
@@ -336,7 +415,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                       htmlFor="contact-budget"
                       className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 mb-1.5"
                     >
-                      Escala / Plataforma Objetivo
+                      {t.budgetLabel}
                     </label>
                     <select
                       id="contact-budget"
@@ -346,19 +425,39 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                       }
                       className="w-full px-4 py-2.5 rounded-xl bg-[#F6F9F7] dark:bg-[#07120D] border border-neutral-300 dark:border-white/15 text-sm text-[#0D1F17] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#03B16C]"
                     >
-                      <option value="Institucional / A cotizar">
-                        Institucional / A cotizar
-                      </option>
-                      <option value="Mobile (Android & iOS)">
-                        Mobile (Android & iOS)
-                      </option>
-                      <option value="Evento en Vivo / Periférico Físico">
-                        Evento en Vivo / Periférico Físico
-                      </option>
-                      <option value="PC / Steam / Smart TV">
-                        PC / Steam / Smart TV
-                      </option>
+                      {t.budgetOptions.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
                     </select>
+
+                    {showCustomBudgetRange && (
+                      <div className="mt-2.5">
+                        <label
+                          htmlFor="contact-custom-budget"
+                          className="block text-[11px] font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-400 mb-1"
+                        >
+                          {t.customBudgetLabel}
+                        </label>
+                        <input
+                          id="contact-custom-budget"
+                          type="text"
+                          value={formValues.customBudgetRange || ''}
+                          onChange={(e) =>
+                            handleChange('customBudgetRange', e.target.value)
+                          }
+                          placeholder={t.customBudgetPlaceholder}
+                          className="w-full px-3.5 py-2 rounded-xl bg-[#F6F9F7] dark:bg-[#07120D] border border-[#03B16C]/50 dark:border-[#07C845]/50 text-sm text-[#0D1F17] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#03B16C]"
+                        />
+                        {errors.customBudgetRange && (
+                          <p className="mt-1.5 flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                            <span>{errors.customBudgetRange}</span>
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -367,14 +466,14 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                     htmlFor="contact-message"
                     className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 mb-1.5"
                   >
-                    Objetivo y Contexto del Proyecto *
+                    {t.messageLabel}
                   </label>
                   <textarea
                     id="contact-message"
                     rows={4}
                     value={formValues.message}
                     onChange={(e) => handleChange('message', e.target.value)}
-                    placeholder="Contanos qué experiencia querés generar, a qué público está dirigida y fechas estimadas..."
+                    placeholder={t.messagePlaceholder}
                     className="w-full px-4 py-2.5 rounded-xl bg-[#F6F9F7] dark:bg-[#07120D] border border-neutral-300 dark:border-white/15 text-sm text-[#0D1F17] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#03B16C]"
                   />
                   {errors.message && (
@@ -387,14 +486,14 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
 
                 <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                    * Campos obligatorios. Respuesta directa del equipo de TVC.
+                    {t.requiredNote}
                   </p>
                   <button
                     type="submit"
                     className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#03B16C] hover:bg-[#07C845] text-white hover:text-[#07120D] font-display text-sm font-bold tracking-wider uppercase transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Send className="w-4 h-4" />
-                    <span>Enviar Propuesta</span>
+                    <span>{t.submitCta}</span>
                   </button>
                 </div>
               </form>
@@ -403,7 +502,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
               {submittedBriefs.length > 0 && (
                 <div className="mt-6 pt-5 border-t border-neutral-200 dark:border-white/10">
                   <p className="text-xs font-mono uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-2">
-                    Solicitudes enviadas en esta sesión ({submittedBriefs.length})
+                    {t.sessionLogTitle} ({submittedBriefs.length})
                   </p>
                   <div className="space-y-2">
                     {submittedBriefs.map((item) => (
@@ -415,7 +514,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                           {item.id} · {item.organization}
                         </span>
                         <span className="text-neutral-600 dark:text-neutral-300">
-                          {item.projectType} · {item.submittedAt}
+                          {item.resolvedProjectType} · {item.submittedAt}
                         </span>
                       </div>
                     ))}

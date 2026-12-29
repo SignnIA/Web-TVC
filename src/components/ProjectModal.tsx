@@ -11,15 +11,22 @@ import {
   Calendar,
 } from 'lucide-react';
 import { TvcProject } from '../data/tvcData';
+import {
+  Language,
+  PROJECT_TRANSLATIONS_EN,
+  UI_COPY,
+} from '../data/translations';
 
 interface ProjectModalProps {
   project: TvcProject | null;
+  lang: Language;
   onClose: () => void;
   onSelectForInquiry: (project: TvcProject) => void;
 }
 
 export const ProjectModal: React.FC<ProjectModalProps> = ({
   project,
+  lang,
   onClose,
   onSelectForInquiry,
 }) => {
@@ -39,7 +46,8 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
       }
       if (e.key === 'ArrowLeft') {
         setActiveSlide(
-          (prev) => (prev - 1 + project.screenshots.length) % project.screenshots.length
+          (prev) =>
+            (prev - 1 + project.screenshots.length) % project.screenshots.length
         );
       }
     };
@@ -49,7 +57,27 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
 
   if (!project) return null;
 
-  const currentScreenshot = project.screenshots[activeSlide] || project.screenshots[0];
+  const t = UI_COPY[lang].modal;
+  const enCopy = lang === 'en' ? PROJECT_TRANSLATIONS_EN[project.id] : undefined;
+
+  const client = enCopy?.client ?? project.client;
+  const teamSizeOrHardware =
+    enCopy?.teamSizeOrHardware ?? project.teamSizeOrHardware;
+  const genreLabel = enCopy?.genreLabel ?? project.genreLabel;
+  const summary = enCopy?.summary ?? project.summary;
+  const objective = enCopy?.objective ?? project.objective;
+  const development = enCopy?.development ?? project.development;
+  const highlights = enCopy?.highlights ?? project.highlights;
+
+  const getCaption = (idx: number, fallback: string) =>
+    enCopy?.screenshotCaptions[idx] ?? fallback;
+
+  const getPlatformLabel = (platform: string) =>
+    enCopy?.platformLabels?.[platform] ?? platform;
+
+  const currentScreenshot =
+    project.screenshots[activeSlide] || project.screenshots[0];
+  const currentCaption = getCaption(activeSlide, currentScreenshot.caption);
 
   return (
     <div
@@ -79,7 +107,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar detalle de proyecto"
+            aria-label={t.closeAria}
             className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-black/20 hover:bg-black/35 text-white transition-colors shrink-0 cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -94,17 +122,22 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               {!imgErrorMap[currentScreenshot.src] ? (
                 <img
                   src={currentScreenshot.src}
-                  alt={`${project.title} — ${currentScreenshot.caption}`}
+                  alt={`${project.title} — ${currentCaption}`}
                   referrerPolicy="no-referrer"
                   onError={() =>
-                    setImgErrorMap((prev) => ({ ...prev, [currentScreenshot.src]: true }))
+                    setImgErrorMap((prev) => ({
+                      ...prev,
+                      [currentScreenshot.src]: true,
+                    }))
                   }
                   className="w-full h-full object-cover"
                 />
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center p-6 bg-gradient-to-br from-[#03B16C] to-[#5D117B] text-white text-center">
                   <Gamepad2 className="w-12 h-12 mb-2 opacity-80" />
-                  <p className="font-display text-lg font-bold">{project.title}</p>
+                  <p className="font-display text-lg font-bold">
+                    {project.title}
+                  </p>
                 </div>
               )}
 
@@ -119,7 +152,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                           project.screenshots.length
                       )
                     }
-                    aria-label="Captura anterior"
+                    aria-label={t.prevShotAria}
                     className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/65 hover:bg-black/85 text-white flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <ChevronLeft className="w-5 h-5" />
@@ -127,9 +160,11 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   <button
                     type="button"
                     onClick={() =>
-                      setActiveSlide((prev) => (prev + 1) % project.screenshots.length)
+                      setActiveSlide(
+                        (prev) => (prev + 1) % project.screenshots.length
+                      )
                     }
-                    aria-label="Siguiente captura"
+                    aria-label={t.nextShotAria}
                     className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/65 hover:bg-black/85 text-white flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <ChevronRight className="w-5 h-5" />
@@ -139,7 +174,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
 
               <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent px-4 py-3">
                 <p className="text-xs sm:text-sm text-white/95 font-medium">
-                  {currentScreenshot.caption}
+                  {currentCaption}
                 </p>
               </div>
             </div>
@@ -152,7 +187,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                     key={shot.src}
                     type="button"
                     onClick={() => setActiveSlide(idx)}
-                    aria-label={`Ver captura ${idx + 1} de ${project.title}`}
+                    aria-label={`${t.viewShotAria} ${idx + 1} — ${project.title}`}
                     className={`relative aspect-16/10 rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
                       idx === activeSlide
                         ? 'border-[#07C845] ring-2 ring-[#07C845]/30'
@@ -161,7 +196,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                   >
                     <img
                       src={shot.src}
-                      alt={shot.caption}
+                      alt={getCaption(idx, shot.caption)}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />
@@ -170,16 +205,16 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               </div>
             )}
 
-            {/* Technical Metadata Row (Unboxed clean typography per Zero-Pill rule) */}
+            {/* Technical Metadata Row */}
             <div className="p-4 rounded-xl bg-[#F0F7F4] dark:bg-[#10261B] border border-[#03B16C]/15 dark:border-[#07C845]/15 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div className="flex items-start gap-2.5">
                 <Building2 className="w-4 h-4 text-[#03B16C] dark:text-[#07C845] shrink-0 mt-0.5" />
                 <div>
                   <span className="block text-xs text-neutral-500 dark:text-neutral-400">
-                    Comitente / Propiedad
+                    {t.clientLabel}
                   </span>
                   <span className="font-semibold text-[#0D1F17] dark:text-white">
-                    {project.client}
+                    {client}
                   </span>
                 </div>
               </div>
@@ -188,7 +223,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 <Gamepad2 className="w-4 h-4 text-[#03B16C] dark:text-[#07C845] shrink-0 mt-0.5" />
                 <div>
                   <span className="block text-xs text-neutral-500 dark:text-neutral-400">
-                    Plataformas & Distribución
+                    {t.platformsLabel}
                   </span>
                   <span className="font-semibold text-[#0D1F17] dark:text-white">
                     {project.platforms.map((platform, idx) => {
@@ -201,7 +236,10 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                               ? project.storeLinks?.steamUrl
                               : platform === 'Arcade Custom'
                                 ? project.storeLinks?.arcadeCustomUrl
-                                : undefined;
+                                : platform === 'Instalación Interactiva'
+                                  ? project.storeLinks
+                                      ?.interactiveInstallationUrl
+                                  : undefined;
                       return (
                         <React.Fragment key={platform}>
                           {idx > 0 && <span aria-hidden="true"> · </span>}
@@ -212,10 +250,10 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                               rel="noopener noreferrer"
                               className="text-[#03B16C] dark:text-[#07C845] underline underline-offset-4 hover:opacity-80"
                             >
-                              {platform}
+                              {getPlatformLabel(platform)}
                             </a>
                           ) : (
-                            <span>{platform}</span>
+                            <span>{getPlatformLabel(platform)}</span>
                           )}
                         </React.Fragment>
                       );
@@ -228,10 +266,10 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 <Users className="w-4 h-4 text-[#03B16C] dark:text-[#07C845] shrink-0 mt-0.5" />
                 <div>
                   <span className="block text-xs text-neutral-500 dark:text-neutral-400">
-                    Escala / Hardware
+                    {t.scaleLabel}
                   </span>
                   <span className="font-semibold text-[#0D1F17] dark:text-white">
-                    {project.teamSizeOrHardware}
+                    {teamSizeOrHardware}
                   </span>
                 </div>
               </div>
@@ -240,10 +278,10 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 <Calendar className="w-4 h-4 text-[#03B16C] dark:text-[#07C845] shrink-0 mt-0.5" />
                 <div>
                   <span className="block text-xs text-neutral-500 dark:text-neutral-400">
-                    Género & Año
+                    {t.genreYearLabel}
                   </span>
                   <span className="font-semibold text-[#0D1F17] dark:text-white">
-                    {project.genreLabel} ({project.year})
+                    {genreLabel} ({project.year})
                   </span>
                 </div>
               </div>
@@ -255,37 +293,37 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
             <div className="space-y-5">
               <div>
                 <p className="text-xs font-mono uppercase tracking-wider text-[#03B16C] dark:text-[#07C845] mb-1">
-                  Ficha Oficial · Portfolio TVC 2026
+                  {t.officialSheet}
                 </p>
                 <p className="text-base text-neutral-700 dark:text-neutral-200 leading-relaxed">
-                  {project.summary}
+                  {summary}
                 </p>
               </div>
 
               <div className="pt-4 border-t border-neutral-200 dark:border-white/10">
                 <h3 className="font-display text-sm font-bold uppercase tracking-wider text-[#0D1F17] dark:text-white mb-2">
-                  Objetivo del Proyecto
+                  {t.objectiveHeading}
                 </h3>
                 <p className="text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed">
-                  {project.objective}
+                  {objective}
                 </p>
               </div>
 
               <div className="pt-4 border-t border-neutral-200 dark:border-white/10">
                 <h3 className="font-display text-sm font-bold uppercase tracking-wider text-[#0D1F17] dark:text-white mb-2">
-                  Proceso de Desarrollo
+                  {t.developmentHeading}
                 </h3>
                 <p className="text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed">
-                  {project.development}
+                  {development}
                 </p>
               </div>
 
               <div className="pt-4 border-t border-neutral-200 dark:border-white/10">
                 <h3 className="font-display text-sm font-bold uppercase tracking-wider text-[#0D1F17] dark:text-white mb-2.5">
-                  Hitos & Características Clave
+                  {t.highlightsHeading}
                 </h3>
                 <ul className="space-y-2">
-                  {project.highlights.map((item, idx) => (
+                  {highlights.map((item, idx) => (
                     <li
                       key={idx}
                       className="flex items-start gap-2.5 text-sm text-neutral-700 dark:text-neutral-300"
@@ -305,7 +343,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 onClick={() => onSelectForInquiry(project)}
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#03B16C] hover:bg-[#07C845] text-white hover:text-[#07120D] font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap"
               >
-                <span>Cotizar un proyecto similar</span>
+                <span>{t.quoteCta}</span>
                 <ArrowUpRight className="w-4 h-4" />
               </button>
               <button
@@ -313,7 +351,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 onClick={onClose}
                 className="inline-flex items-center justify-center px-4 py-3 rounded-xl border border-neutral-300 dark:border-white/15 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-white/5 transition-colors cursor-pointer whitespace-nowrap"
               >
-                Volver al catálogo
+                {t.backCta}
               </button>
             </div>
           </div>

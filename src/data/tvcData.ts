@@ -29,6 +29,7 @@ export interface TvcProject {
     googlePlayUrl?: string;
     steamUrl?: string;
     arcadeCustomUrl?: string;
+    interactiveInstallationUrl?: string;
   };
   summary: string;
   objective: string;
@@ -70,8 +71,12 @@ export const PROJECT_CATEGORIES: { id: ProjectCategory; label: string }[] = [
   { id: 'advergame', label: 'Advergames & Marcas' },
 ];
 
+const baseUrl =
+  (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ??
+  '/';
+
 const assetUrl = (path: string) =>
-  `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`;
+  `${baseUrl}${path.replace(/^\//, '')}`;
 
 export const TVC_PROJECTS: TvcProject[] = [
   {
@@ -108,7 +113,7 @@ export const TVC_PROJECTS: TvcProject[] = [
     teamSizeOrHardware: '+15 profesionales · Doblaje de voz completo',
     featuredSpan: true,
     coverImage: assetUrl('/assets/tvc/ley_legisladora_dialog.jpg'),
-    posterImage: '/assets/tvc/ley_poster_ilustrado.jpg',
+    posterImage: assetUrl('/assets/tvc/ley_poster_ilustrado.jpg'),
     screenshots: [
       {
         src: assetUrl('/assets/tvc/ley_legisladora_dialog.jpg'),
@@ -235,6 +240,10 @@ export const TVC_PROJECTS: TvcProject[] = [
     categoryLabel: 'Instalaciones & Hardware',
     client: 'Municipalidad de San Miguel de Tucumán',
     platforms: ['Instalación Interactiva', '2 Atriles Físicos Dedicados'],
+    storeLinks: {
+      interactiveInstallationUrl:
+        'https://www.instagram.com/reel/DNg94KeRGuz/?utm_source=ig_web_copy_link&dlrf=MzRlODBiNWFlZA==&srtk=MzRlODBiNWFlZA==',
+    },
     summary:
       'Instalación competitiva para eventos masivos con dos atriles físicos personalizados donde niños y familias ponen a prueba sus conocimientos culturales de Tucumán.',
     objective:
@@ -458,9 +467,10 @@ export const TVC_METRICS = [
     context: 'Récord de producción regional en Tucumán con actuación y doblaje de voz',
   },
   {
-    value: '04',
+    value: '08',
     unit: 'Plataformas de Destino',
-    context: 'Android / iOS / PC y Arcade Custom',
+    context:
+      'Android / iOS / PC / Arcade Custom / Nintendo Switch 1 & 2 / Xbox Series X|S / Xbox One / Play Station 4 & 5',
   },
   {
     value: '2025',

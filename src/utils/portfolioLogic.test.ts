@@ -38,14 +38,16 @@ test('filterProjects filters by category and search query accurately', () => {
   assert.equal(legislaturaSearch[0].code, '03.A');
 });
 
-test('validateContactForm rejects empty or invalid inputs and accepts valid briefs', () => {
+test('validateContactForm validates standard, Simulación de Capacitación, and Otro custom inputs in ES and EN', () => {
   const invalidResult = validateContactForm({
     name: 'A',
     organization: '',
     email: 'correo-invalido',
     phone: '',
-    projectType: '',
-    budgetRange: '',
+    projectType: 'Otro',
+    customProjectType: '',
+    budgetRange: 'Otro',
+    customBudgetRange: '',
     message: 'Muy corto',
   });
 
@@ -53,32 +55,55 @@ test('validateContactForm rejects empty or invalid inputs and accepts valid brie
   assert.ok(invalidResult.errors.name);
   assert.ok(invalidResult.errors.organization);
   assert.ok(invalidResult.errors.email);
-  assert.ok(invalidResult.errors.projectType);
+  assert.ok(invalidResult.errors.customProjectType);
+  assert.ok(invalidResult.errors.customBudgetRange);
   assert.ok(invalidResult.errors.message);
 
-  const validResult = validateContactForm({
+  const validSimulation = validateContactForm({
     name: 'Mariana Gómez',
     organization: 'Ministerio de Educación',
     email: 'mariana.gomez@educacion.gob.ar',
     phone: '+54 381 555-1234',
-    projectType: 'Videojuego Educativo (Edutainment)',
+    projectType: 'Simulación de Capacitación',
     budgetRange: 'Institucional / A cotizar',
-    message: 'Necesitamos desarrollar una aventura gráfica interactiva para escuelas secundarias.',
+    message: 'Necesitamos desarrollar una simulación de capacitación interactiva para nuestro personal.',
   });
 
-  assert.equal(validResult.valid, true);
-  assert.equal(Object.keys(validResult.errors).length, 0);
+  assert.equal(validSimulation.valid, true);
+  assert.equal(Object.keys(validSimulation.errors).length, 0);
 
-  const mailto = buildInquiryMailtoUrl({
-    name: 'Mariana Gómez',
-    organization: 'Ministerio de Educación',
-    email: 'mariana.gomez@educacion.gob.ar',
-    phone: '',
-    projectType: 'Videojuego Educativo (Edutainment)',
-    budgetRange: 'Institucional / A cotizar',
-    message: 'Necesitamos desarrollar una aventura gráfica interactiva para escuelas secundarias.',
-  });
+  const validCustomEn = validateContactForm(
+    {
+      name: 'Alex Rivera',
+      organization: 'Science Museum',
+      email: 'alex@museum.org',
+      phone: '',
+      projectType: 'Other',
+      customProjectType: 'Museum interactive projection',
+      budgetRange: 'Other',
+      customBudgetRange: 'Multi-screen kiosk',
+      message: 'Looking to collaborate on a permanent science exhibit installation.',
+    },
+    'en'
+  );
+  assert.equal(validCustomEn.valid, true);
+
+  const mailto = buildInquiryMailtoUrl(
+    {
+      name: 'Alex Rivera',
+      organization: 'Science Museum',
+      email: 'alex@museum.org',
+      phone: '',
+      projectType: 'Other',
+      customProjectType: 'Museum interactive projection',
+      budgetRange: 'Other',
+      customBudgetRange: 'Multi-screen kiosk',
+      message: 'Looking to collaborate on a permanent science exhibit installation.',
+    },
+    'en'
+  );
   assert.ok(mailto.startsWith(`mailto:${TVC_CONTACT_EMAIL}?subject=`));
+  assert.ok(decodeURIComponent(mailto).includes('Other: Museum interactive projection'));
+  assert.ok(decodeURIComponent(mailto).includes('Other: Multi-screen kiosk'));
   assert.equal(TVC_CONTACT_EMAIL, 'info@tvcgames.com');
 });
-
